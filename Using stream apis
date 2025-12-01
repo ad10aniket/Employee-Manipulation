@@ -1,0 +1,216 @@
+# Employee Class 
+class Employee {
+    private int id;
+    private String name;
+    private String department;
+    private double salary;
+    private int age;
+
+    public Employee(int id, String name, String department, double salary, int age) {
+        this.id = id;
+        this.name = name;
+        this.department = department;
+        this.salary = salary;
+        this.age = age;
+    }
+
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public String getDepartment() { return department; }
+    public double getSalary() { return salary; }
+    public int getAge() { return age; }
+
+    @Override
+    public String toString() {
+        return id + " - " + name + " - " + department + " - " + salary + " - " + age;
+    }
+}
+
+List<Employee> employees = Arrays.asList(
+    new Employee(101, "Alice",   "IT",      70000, 28),
+    new Employee(102, "Bob",     "HR",      50000, 32),
+    new Employee(103, "Charlie", "Finance", 90000, 45),
+    new Employee(104, "David",   "IT",      60000, 25),
+    new Employee(105, "Eve",     "Finance", 75000, 38),
+    new Employee(106, "Frank",   "IT",      55000, 29),
+    new Employee(107, "Grace",   "HR",      65000, 41),
+    new Employee(108, "Henry",   "IT",      30000, 22)
+);
+
+
+Stream APIs Code -> 
+
+1. Filter Manipulation
+➤ Employees salary > 60k
+employees.stream()
+         .filter(e -> e.getSalary() > 60000)
+         .forEach(System.out::println);
+
+2. Mapping Manipulation
+➤ Extract only employee names
+employees.stream()
+         .map(Employee::getName)
+         .toList();
+
+➤ Map employee → increased salary (10%)
+employees.stream()
+         .map(e -> new Employee(
+                 e.getId(),
+                 e.getName(),
+                 e.getDepartment(),
+                 e.getSalary() * 1.10,
+                 e.getAge()
+         ))
+         .toList();
+
+3. Sorting Manipulation
+➤ Sort by salary (desc)
+employees.stream()
+         .sorted(Comparator.comparing(Employee::getSalary).reversed())
+         .forEach(System.out::println);
+
+➤ Sort by name then salary
+employees.stream()
+         .sorted(Comparator.comparing(Employee::getName)
+         .thenComparing(Employee::getSalary))
+         .forEach(System.out::println);
+
+4. Grouping Manipulation
+➤ Group employees by department
+Map<String, List<Employee>> group =
+    employees.stream()
+             .collect(Collectors.groupingBy(Employee::getDepartment));
+
+➤ Group by department & list only names
+Map<String, List<String>> groupNames =
+    employees.stream()
+             .collect(Collectors.groupingBy(
+                 Employee::getDepartment,
+                 Collectors.mapping(Employee::getName, Collectors.toList())
+             ));
+
+5. Aggregations
+➤ Average salary
+double avg =
+    employees.stream()
+             .mapToDouble(Employee::getSalary)
+             .average()
+             .orElse(0);
+
+➤ Sum of all salaries
+double sum =
+    employees.stream()
+             .mapToDouble(Employee::getSalary)
+             .sum();
+
+6. Reduction Manipulation
+➤ Highest salary
+Employee highest =
+    employees.stream()
+             .reduce((e1, e2) -> e1.getSalary() > e2.getSalary() ? e1 : e2)
+             .orElse(null);
+
+➤ Combine all names into CSV
+String names =
+    employees.stream()
+             .map(Employee::getName)
+             .reduce((a, b) -> a + ", " + b)
+             .orElse("");
+
+7. Partitioning Manipulation
+➤ Partition employees by salary > 60k
+Map<Boolean, List<Employee>> partition =
+    employees.stream()
+             .collect(Collectors.partitioningBy(e -> e.getSalary() > 60000));
+
+8. Distinct Manipulation
+➤ List unique departments
+employees.stream()
+         .map(Employee::getDepartment)
+         .distinct()
+         .toList();
+
+9. Top/Bottom N Manipulation
+➤ Top 3 highest-paid
+employees.stream()
+         .sorted(Comparator.comparing(Employee::getSalary).reversed())
+         .limit(3)
+         .toList();
+
+➤ Bottom 2 least-paid employees
+employees.stream()
+         .sorted(Comparator.comparing(Employee::getSalary))
+         .limit(2)
+         .toList();
+
+10. Second Highest / Lowest Manipulation
+➤ Second highest salary
+Employee secondHigh =
+    employees.stream()
+             .sorted(Comparator.comparing(Employee::getSalary).reversed())
+             .skip(1)
+             .findFirst()
+             .orElse(null);
+
+➤ Second lowest salary
+Employee secondLow =
+    employees.stream()
+             .sorted(Comparator.comparing(Employee::getSalary))
+             .skip(1)
+             .findFirst()
+             .orElse(null);
+
+11. Convert to Map Manipulations
+➤ Map<Id, Employee>
+employees.stream()
+         .collect(Collectors.toMap(Employee::getId, e -> e));
+
+➤ Map<Department, Total Salary>
+employees.stream()
+         .collect(Collectors.groupingBy(
+             Employee::getDepartment,
+             Collectors.summingDouble(Employee::getSalary)
+         ));
+
+12. Finding Min/Max
+➤ Youngest employee
+employees.stream()
+         .min(Comparator.comparing(Employee::getAge))
+         .orElse(null);
+
+➤ Oldest employee
+employees.stream()
+         .max(Comparator.comparing(Employee::getAge))
+         .orElse(null);
+
+13. Filter + Sort + Map Combo
+➤ Names of IT employees earning > 50k, sorted by name
+employees.stream()
+         .filter(e -> e.getDepartment().equals("IT") && e.getSalary() > 50000)
+         .sorted(Comparator.comparing(Employee::getName))
+         .map(Employee::getName)
+         .toList();
+
+14. Department-wise highest salary employee
+(One of the MOST asked questions)
+Map<String, Employee> topInDept =
+    employees.stream().collect(Collectors.groupingBy(
+        Employee::getDepartment,
+        Collectors.collectingAndThen(
+            Collectors.maxBy(Comparator.comparing(Employee::getSalary)),
+            Optional::get
+        )
+    ));
+
+15. Salary increment manipulation
+➤ Give 5% hike to IT employees only
+employees.stream()
+         .map(e -> {
+             if (e.getDepartment().equals("IT")) {
+                 return new Employee(
+                     e.getId(), e.getName(), e.getDepartment(),
+                     e.getSalary() * 1.05, e.getAge());
+             }
+             return e;
+         })
+         .toList();
